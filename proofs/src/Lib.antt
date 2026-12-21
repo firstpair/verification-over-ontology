@@ -1,0 +1,56 @@
+-- Verification over Ontology | AnTT, Rattle revision 3237c149.
+-- Single fixed cap and serial history, in one unit. Zero is a legal no-op.
+from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
+from native.Bool use leb
+from std.Bool use cond
+from std.List use List, [], ◌∷◌
+from std.Path use refl, ◌≡◌
+
+pub step : ℕ → ℕ → ℕ → ℕ
+step cap used amount = cond (leb (used + amount) cap) (used + amount) used
+
+pub fits : (cap used amount : ℕ) → used + amount ≤ cap →
+    step cap used amount ≡ used + amount
+unfolding step
+fits cap used amount h = grind
+
+pub exceeds : (cap used amount : ℕ) → cap < used + amount →
+    step cap used amount ≡ used
+unfolding step
+exceeds cap used amount h = grind
+
+pub step_safe : (cap used amount : ℕ) → used ≤ cap → step cap used amount ≤ cap
+unfolding step
+step_safe cap used amount h = grind
+
+pub run : ℕ → ℕ → List ℕ → ℕ
+run cap used [] = used
+run cap used (x ∷ xs) = run cap (step cap used x) xs
+
+pub run_safe : (cap used : ℕ) (xs : List ℕ) → used ≤ cap → run cap used xs ≤ cap
+unfolding run
+run_safe cap used [] h = h
+run_safe cap used (x ∷ xs) h =
+    run_safe cap (step cap used x) xs (step_safe cap used x h)
+
+-- Concrete checks mirror the Lean examples. Amounts are whole dollars.
+first : run 10000 0 (6000 ∷ 5000 ∷ []) ≡ 6000
+unfolding run step
+first = refl
+
+reverseOrder : run 10000 0 (5000 ∷ 6000 ∷ []) ≡ 5000
+unfolding run step
+reverseOrder = refl
+
+exactFit : run 10000 0 (6000 ∷ 4000 ∷ []) ≡ 10000
+unfolding run step
+exactFit = refl
+
+afterRefusal : run 10000 0 (6000 ∷ 5000 ∷ 4000 ∷ []) ≡ 10000
+unfolding run step
+afterRefusal = refl
+
+-- Both decisions see zero. Adding the two commitments breaks the cap.
+staleReads : step 10000 0 6000 + step 10000 0 5000 ≡ 11000
+unfolding step
+staleReads = refl

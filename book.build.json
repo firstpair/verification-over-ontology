@@ -1,0 +1,18 @@
+{
+  "$schema": "../firstpair/publishing/book.build.schema.json",
+  "schemaVersion": 1,
+  "bookRoot": ".",
+  "manuscript": "verification-over-ontology.md",
+  "metadata": "metadata.yaml",
+  "stem": "verification-over-ontology",
+  "version": {"source":"literal","value":"2026-12-20.1"},
+  "dist": "dist",
+  "edition": "full",
+  "primaryFormat": "typst",
+  "mobi": false,
+  "pandoc": {"reader":"markdown+smart-tex_math_dollars","numberSections":false},
+  "pdfFormats": [{"name":"typst","renderer":"hook","primary":true,"run":"cp '${repoRoot}/verification-over-ontology.pdf' '${pdfOutput}'"}],
+  "epub": {"coverImage":"cover.png","args":["--split-level=2"]},
+  "headboardImage": "headboard.png",
+  "html": {"splitLevel":2}
+}
