@@ -7,7 +7,7 @@
   "stem": "verification-over-ontology",
   "version": {
     "source": "literal",
-    "value": "2026-12-20.1"
+    "value": "1.0.0"
   },
   "dist": "dist",
   "edition": "full",
