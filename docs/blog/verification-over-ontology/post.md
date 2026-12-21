@@ -29,10 +29,15 @@ That’s the whole trick. The first agent checked whether $6,000 would fit in an
 
 In my new white paper, [*Verification over Ontology*](https://firstpair.org/books/verification-over-ontology/), I start with a promise a budget owner might reasonably expect us to keep. After any number of orders, the amount committed must stay within the cap.
 
-Here’s a Lean implementation that keeps that promise, provided we start within the cap.
+Here’s a program that keeps that promise, provided we start within the cap. Switch between Lean and AnTT to see the same trick in both languages.
 
 ```lean
 def step (cap used amount : Nat) : Nat := used
+```
+
+```antt
+pub step : ℕ → ℕ → ℕ → ℕ
+step cap used amount = used
 ```
 
 Try it on a $20 order. Try it on a $2 order. The purchasing department will have an excellent year for savings.
@@ -44,11 +49,71 @@ I want two more promises. If the order fits, the total must go up by exactly the
 ```lean
 def step (cap used amount : Nat) : Nat :=
   if used + amount ≤ cap then used + amount else used
+
+theorem fits (cap used amount : Nat) (h : used + amount ≤ cap) :
+    step cap used amount = used + amount := by
+  exact ite_eq_left h
+
+theorem exceeds (cap used amount : Nat) (h : cap < used + amount) :
+    step cap used amount = used := by
+  exact ite_eq_right (Nat.not_le_of_lt h)
+
+theorem step_safe (cap used amount : Nat) (h : used ≤ cap) :
+    step cap used amount ≤ cap := by
+  unfold step
+  split
+  · assumption
+  · exact h
+```
+
+```antt
+pub step : ℕ → ℕ → ℕ → ℕ
+step cap used amount = cond (leb (used + amount) cap) (used + amount) used
+
+pub fits : (cap used amount : ℕ) → used + amount ≤ cap →
+    step cap used amount ≡ used + amount
+unfolding step
+fits cap used amount h = grind
+
+pub exceeds : (cap used amount : ℕ) → cap < used + amount →
+    step cap used amount ≡ used
+unfolding step
+exceeds cap used amount h = grind
+
+pub step_safe : (cap used amount : ℕ) → used ≤ cap → step cap used amount ≤ cap
+unfolding step
+step_safe cap used amount h = grind
 ```
 
 Now put the orders in a list. Start at zero, take the first order, and **pass the result to the next step**. Each step preserves the cap, so the same argument works for a list of any finite length. You can run the [Lean and AnTT examples](https://github.com/firstpair/verification-over-ontology/tree/main/proofs) yourself.
 
-The words in bold are where the engineering starts.
+Look at the last line in each proof. Lean hands the new total to the induction hypothesis, `ih`. AnTT calls `run_safe` on the remaining orders. In both, `step_safe` supplies the evidence that the new total is still within budget.
+
+```lean
+def run (cap used : Nat) : List Nat → Nat
+  | [] => used
+  | x :: xs => run cap (step cap used x) xs
+
+theorem run_safe (cap used : Nat) (xs : List Nat) (h : used ≤ cap) :
+    run cap used xs ≤ cap := by
+  induction xs generalizing used with
+  | nil => exact h
+  | cons x xs ih => exact ih _ (step_safe cap used x h)
+```
+
+```antt
+pub run : ℕ → ℕ → List ℕ → ℕ
+run cap used [] = used
+run cap used (x ∷ xs) = run cap (step cap used x) xs
+
+pub run_safe : (cap used : ℕ) (xs : List ℕ) → used ≤ cap → run cap used xs ≤ cap
+unfolding run
+run_safe cap used [] h = h
+run_safe cap used (x ∷ xs) h =
+    run_safe cap (step cap used x) xs (step_safe cap used x h)
+```
+
+That handoff from one order to the next is where the engineering starts.
 
 ## Who gets to spend the last $4,000?
 
