@@ -14,7 +14,7 @@ Run from the clean, pushed source checkout alongside firstpair. Update the suppl
 
 ```sh
 ../firstpair/publishing/scripts/build-library-book.sh --repo-root "$PWD"
-../firstpair/publishing/scripts/verify-library-book.sh --repo-root "$PWD"
+../firstpair/publishing/scripts/verify-library-book.sh "$PWD/dist"
 ```
 
 ## Publish
